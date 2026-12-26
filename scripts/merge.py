@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge dictionaries/global.json and dictionaries/vehicles/*.json into dist/setvar-dictionary.json."""
+"""Build three standalone locale files and the legacy Chinese download."""
 import argparse
 import json
 import pathlib
@@ -7,14 +7,11 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DICT_DIR = ROOT / "dictionaries"
-VEHICLES_DIR = DICT_DIR / "vehicles"
-OUT_FILE = ROOT / "dist" / "setvar-dictionary.json"
-
-DESCRIPTION = (
-    "Community Setvar dictionary for openOMSI Setvar Studio "
-    "(https://github.com/aolie454-png/openOMSI-Setvar-Dictionaries). "
-    "Place at %USERPROFILE%\\.openomsi\\setvar-dictionary.json."
-)
+DESCRIPTIONS = {
+    "zh": "Setvar Studio 简体中文车辆词典",
+    "en": "Setvar Studio English vehicle dictionary",
+    "de": "Deutsches Fahrzeugwörterbuch für Setvar Studio",
+}
 
 
 def sort_entries(raw: dict) -> dict:
@@ -35,15 +32,17 @@ def sort_entries(raw: dict) -> dict:
     return out
 
 
-def build() -> str:
-    global_data = json.loads((DICT_DIR / "global.json").read_text(encoding="utf-8"))
+def build(lang: str) -> str:
+    folder = DICT_DIR / lang
+    vehicles_dir = folder / "vehicles"
+    global_data = json.loads((folder / "global.json").read_text(encoding="utf-8"))
     vehicles = {}
-    if VEHICLES_DIR.is_dir():
-        for p in sorted(VEHICLES_DIR.glob("*.json"), key=lambda x: x.stem.lower()):
+    if vehicles_dir.is_dir():
+        for p in sorted(vehicles_dir.glob("*.json"), key=lambda x: x.stem.lower()):
             vehicles[p.stem] = sort_entries(json.loads(p.read_text(encoding="utf-8")))
     merged = {
         "version": 1,
-        "description": DESCRIPTION,
+        "description": DESCRIPTIONS[lang] + " · https://github.com/aolie454-png/Setvar-Dictionaries",
         "global": sort_entries(global_data),
         "vehicles": vehicles,
     }
@@ -52,20 +51,22 @@ def build() -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--check", action="store_true", help="Exit non-zero if dist/setvar-dictionary.json is out of date")
+    parser.add_argument("--check", action="store_true", help="Exit non-zero if any generated dictionary is out of date")
     args = parser.parse_args()
 
-    rendered = build()
-    if args.check:
-        if not OUT_FILE.is_file() or OUT_FILE.read_text(encoding="utf-8") != rendered:
-            print("dist/setvar-dictionary.json is out of date. Run: python scripts/merge.py")
-            return 1
-        print("dist/setvar-dictionary.json is up to date.")
-        return 0
-
-    OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    OUT_FILE.write_text(rendered, encoding="utf-8", newline="\n")
-    print(f"Wrote {OUT_FILE.relative_to(ROOT).as_posix()} ({len(rendered)} chars)")
+    outputs = {f"setvar-dictionary.{lang}.json": build(lang) for lang in DESCRIPTIONS}
+    outputs["setvar-dictionary.json"] = outputs["setvar-dictionary.zh.json"]
+    for name, rendered in outputs.items():
+        out = ROOT / "dist" / name
+        if args.check:
+            if not out.is_file() or out.read_text(encoding="utf-8") != rendered:
+                print(f"{name} is out of date. Run python scripts/merge.py")
+                return 1
+            print(f"{name} is up to date.")
+        else:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(rendered, encoding="utf-8", newline="\n")
+            print(f"Wrote {name} ({len(rendered)} chars)")
     return 0
 
 

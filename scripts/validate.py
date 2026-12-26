@@ -7,7 +7,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DICT_DIR = ROOT / "dictionaries"
-VEHICLES_DIR = DICT_DIR / "vehicles"
+LANGUAGES = ("zh", "en", "de")
 
 ALLOWED_FIELDS = {"label", "description", "category", "side", "options"}
 ALLOWED_CATEGORIES = {
@@ -112,16 +112,20 @@ def validate_file(path: pathlib.Path) -> list[str]:
 def main() -> int:
     errors: list[str] = []
     files: list[pathlib.Path] = []
-    global_file = DICT_DIR / "global.json"
-    if global_file.is_file():
-        files.append(global_file)
-    else:
-        errors.append("dictionaries/global.json is missing")
+    for lang in LANGUAGES:
+        folder = DICT_DIR / lang
+        global_file = folder / "global.json"
+        if global_file.is_file():
+            files.append(global_file)
+        else:
+            errors.append(f"dictionaries/{lang}/global.json is missing")
 
-    if VEHICLES_DIR.is_dir():
-        for p in sorted(VEHICLES_DIR.iterdir()):
+        vehicles = folder / "vehicles"
+        if not vehicles.is_dir():
+            continue
+        for p in sorted(vehicles.iterdir()):
             if not p.is_file() or p.suffix.lower() != ".json":
-                errors.append(f"Unexpected non-json item in dictionaries/vehicles: {p.name}")
+                errors.append(f"Unexpected non-json item in {vehicles}: {p.name}")
                 continue
             if ".." in p.name or any(c in p.name for c in '<>:"/\\|?*'):
                 errors.append(f"Unsafe filename: {p.name}")
