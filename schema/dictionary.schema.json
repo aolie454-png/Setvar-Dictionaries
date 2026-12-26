@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Setvar Dictionary File",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "label": {
+        "type": "string",
+        "maxLength": 80
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 240
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "engine",
+          "gearbox",
+          "transmission",
+          "fuel",
+          "parts",
+          "引擎",
+          "变速箱",
+          "燃料",
+          "配件"
+        ]
+      },
+      "side": {
+        "type": "string",
+        "enum": [
+          "exterior",
+          "interior",
+          "外观",
+          "内饰"
+        ]
+      },
+      "options": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "maxLength": 80
+        }
+      }
+    }
+  }
+}
